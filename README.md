@@ -26,6 +26,7 @@ Download and read articles from your Instapaper account directly in KOReader.
 - **Send to Instapaper** — Add web links to Instapaper directly from document link popups
 - **Offline queue** — Links are queued when offline and automatically sent when network becomes available
 - **Auto WiFi connect for links** — Configurable automatic network connection when adding links
+- **Choose list** — the gesture action **Instapaper: choose list** opens a small popup with Unread, Starred, Archived and Custom folders (plus **Continue** when there is a recent list), so one shortcut reaches every list
 - **Open downloads folder** shortcut in the menu
 - **Clear downloads cache** — delete all downloaded files and folders with a single tap
 - **Persistent credentials** — stay logged in across sessions

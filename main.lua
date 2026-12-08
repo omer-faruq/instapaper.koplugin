@@ -536,6 +536,55 @@ function Instapaper:onInstapaperUnread()
     return true
 end
 
+-- One shortcut for every list: a small popup to pick which one to open.
+function Instapaper:showListPicker()
+    local picker
+    local function row(text, action)
+        return { {
+            text = text,
+            callback = function()
+                UIManager:close(picker)
+                action()
+            end,
+        } }
+    end
+    local function folderRow(text, folder_id)
+        return row(text, function()
+            self:ensureOnlineAndLoggedIn(function()
+                self:fetchAndShowArticles(folder_id)
+            end)
+        end)
+    end
+
+    local buttons = {}
+    local continue_label = self:getLastListLabel()
+    if continue_label then
+        buttons[#buttons + 1] = row(continue_label, function()
+            self:continueLastList()
+        end)
+    end
+    buttons[#buttons + 1] = folderRow(_("Unread articles"), "unread")
+    buttons[#buttons + 1] = folderRow(_("Starred articles"), "starred")
+    buttons[#buttons + 1] = folderRow(_("Archived articles"), "archive")
+    buttons[#buttons + 1] = row(_("Custom folders"), function()
+        self:ensureOnlineAndLoggedIn(function()
+            self:fetchAndShowUserFolders()
+        end)
+    end)
+
+    picker = ButtonDialog:new{
+        title = _("Instapaper"),
+        title_align = "center",
+        buttons = buttons,
+    }
+    UIManager:show(picker)
+end
+
+function Instapaper:onInstapaperListPicker()
+    self:showListPicker()
+    return true
+end
+
 function Instapaper:onInstapaperContinueList()
     if self:getLastList() then
         self:continueLastList()
@@ -565,6 +614,8 @@ function Instapaper:onDispatcherRegisterActions()
         { category = "none", event = "InstapaperBulkDownload", title = _("Instapaper bulk download"), general = true, })
     Dispatcher:registerAction("instapaper_download_unread",
         { category = "none", event = "InstapaperDownloadUnread", title = _("Instapaper download unread"), general = true, })
+    Dispatcher:registerAction("instapaper_list_picker",
+        { category = "none", event = "InstapaperListPicker", title = _("Instapaper: choose list"), general = true, })
     Dispatcher:registerAction("instapaper_unread",
         { category = "none", event = "InstapaperUnread", title = _("Instapaper: unread"), general = true, })
     Dispatcher:registerAction("instapaper_continue_list",
