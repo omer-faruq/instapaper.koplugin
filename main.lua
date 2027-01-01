@@ -1418,6 +1418,18 @@ function Instapaper:writeInstapaperDocumentIdentity(filepath, bookmark)
             "instapaper_bookmark_id",
             tostring(bookmark.bookmark_id)
         )
+        -- KOReader only hashes the file when this is unset, and progress sync
+        -- matches documents by it. Images and the designed cover can differ
+        -- between devices, so derive it from the article instead. Variants whose
+        -- DOM differs stay apart: positions do not carry over between them.
+        local variant = filepath:match("%.(%w+)$")
+        if variant == "epub" and self.include_images then
+            variant = "epub+images"
+        end
+        doc_settings:saveSetting(
+            "partial_md5_checksum",
+            sha2.md5("instapaper:" .. tostring(bookmark.bookmark_id) .. ":" .. variant)
+        )
         -- A fresh download is a new reading pass: let finishing it count again.
         doc_settings:delSetting("instapaper_finished_queued")
 

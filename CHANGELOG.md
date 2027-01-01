@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added the gesture action **Instapaper: choose list**: a popup to pick Unread, Starred, Archived or Custom folders (and **Continue** when a recent list exists), so a single shortcut covers every list.
+- Fixed KOReader progress sync never matching the same article downloaded on two devices. Both devices need the same output format and image setting, and existing articles must be downloaded again on each.
 
 ## 1.8.0
 

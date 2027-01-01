@@ -1,4 +1,3 @@
-local Version = require("version")
 local http = require("socket.http")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
@@ -355,7 +354,7 @@ end
 
 -- Rewrites <img> src attributes to local paths and returns image data table.
 -- Returns rewritten_html, images_table
--- images_table entries: { imgpath, content, mimetype, no_compress }
+-- images_table entries: { imgpath, content, mimetype }
 local function rewriteImages(html, base_url)
     local images = {}
     local seen = {}
@@ -403,14 +402,12 @@ local function rewriteImages(html, base_url)
         local filename = ext ~= "" and (imgid .. "." .. ext) or imgid
         local imgpath  = "images/" .. filename
         local mimetype = ext_to_mimetype[ext] or (ct ~= "" and ct or "application/octet-stream")
-        local no_compress = (mimetype ~= "image/svg+xml")
 
         seen[abs_src] = imgpath
         table.insert(images, {
-            imgpath     = imgpath,
-            content     = content,
-            mimetype    = mimetype,
-            no_compress = no_compress,
+            imgpath  = imgpath,
+            content  = content,
+            mimetype = mimetype,
         })
 
         -- Build a clean self-closing XHTML img tag
@@ -466,7 +463,9 @@ function InstapaperEpub.createEpub(bookmark, html, download_dir, include_images,
     local article_url = bookmark.url or ""
     local title = bookmark.title or "Untitled"
     local escaped_title = title:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
-    local mtime = os.time()
+    -- Fixed, so that building the same article twice gives the same bytes. Zip
+    -- stores local time from 1980 on: the epoch is clamped alike in every timezone.
+    local mtime = 0
 
     -- Strip DOCTYPE, xml declarations, and HTML comments (newline-safe with [%s%S])
     html = html:gsub("<!%-%-%[%s%S]-%-%->", "")
@@ -628,13 +627,13 @@ function InstapaperEpub.createEpub(bookmark, html, download_dir, include_images,
         unique-identifier="bookid" version="2.0">
   <metadata>
     <dc:title>%s</dc:title>
-%s    <dc:publisher>KOReader %s</dc:publisher>
+%s    <dc:publisher>KOReader</dc:publisher>
   </metadata>
   <manifest>
     <item id="ncx"     href="toc.ncx"      media-type="application/x-dtbncx+xml"/>
     <item id="content" href="content.xhtml" media-type="application/xhtml+xml"/>
     <item id="css"     href="stylesheet.css" media-type="text/css"/>
-]], escaped_title, meta_extra, Version:getCurrentRevision()))
+]], escaped_title, meta_extra))
 
     if cover_png then
         table.insert(opf_parts,
@@ -701,12 +700,14 @@ function InstapaperEpub.createEpub(bookmark, html, download_dir, include_images,
 
     -- OEBPS/images/*
     if cover_png then
-        epub:addFileFromMemory("OEBPS/images/cover.png", cover_png, true, mtime)
+        epub:setZipCompression("store")
+        epub:addFileFromMemory("OEBPS/images/cover.png", cover_png, mtime)
         cover_png = nil
     end
     if include_images then
         for _, img in ipairs(images) do
-            epub:addFileFromMemory("OEBPS/" .. img.imgpath, img.content, img.no_compress, mtime)
+            epub:setZipCompression(img.mimetype == "image/svg+xml" and "deflate" or "store")
+            epub:addFileFromMemory("OEBPS/" .. img.imgpath, img.content, mtime)
         end
     end
 
